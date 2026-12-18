@@ -1,0 +1,54 @@
+name: Build REVOL EQ installers
+
+on:
+  workflow_dispatch:   # Allows you to run it manually
+
+jobs:
+  build-macos:
+    name: Build macOS Intel .pkg
+    runs-on: macos-13   # Intel Mac runner
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build macOS installer
+        working-directory: revol_eq 2
+        run: |
+          chmod +x packaging/macos/build-installer.sh
+          packaging/macos/build-installer.sh
+
+      - name: Upload macOS .pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: REVOL-EQ-macOS-Intel-PKG
+          path: revol_eq 2/build/REVOL-EQ-macOS-Intel.pkg
+
+  build-windows:
+    name: Build Windows .exe
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure CMake
+        working-directory: revol_eq 2
+        run: cmake -S . -B build -A x64
+
+      - name: Build plugin
+        working-directory: revol_eq 2
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Build Windows installer
+        working-directory: revol_eq 2
+        run: iscc packaging\windows\REVOL-EQ.iss
+
+      - name: Upload Windows .exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: REVOL-EQ-Windows-x64-EXE
+          path: revol_eq 2/build/installer/REVOL-EQ-Windows-Setup.exe
